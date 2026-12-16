@@ -21,10 +21,16 @@ class Settings(BaseSettings):
     llm_base_url: str = "http://ollama:11434/v1"
     llm_api_key: str = "ollama"
     llm_model: str = "qwen2.5:7b"
-    embed_model: str = "nomic-embed-text"
+    embed_model: str = "bge-m3"
+    ollama_base_url: str = "http://ollama:11434"
 
-    # Serviços futuros (Fases 4 e 5)
+    # RAG (Qdrant + ingestão)
     qdrant_url: str = "http://qdrant:6333"
+    qdrant_collection: str = "procedimentos_rede"
+    rag_top_k: int = 5
+    docs_dir: str = "data/raw"
+
+    # Observabilidade (Fase 5)
     phoenix_collector_endpoint: str = "http://phoenix:6006/v1/traces"
 
 

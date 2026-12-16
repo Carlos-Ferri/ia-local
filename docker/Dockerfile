@@ -19,8 +19,12 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY src/ ./src/
 RUN uv sync --frozen --no-dev
 
-# Usuário não-root (boa prática de segurança em produção)
-RUN useradd --create-home appuser
+# Usuário não-root + diretórios de cache com permissão correta
+RUN useradd --create-home appuser \
+    && mkdir -p /home/appuser/.cache/huggingface /home/appuser/.cache/uv \
+    && chown -R appuser:appuser /home/appuser/.cache
 USER appuser
 
-CMD ["uv", "run", "--no-sync", "python", "-m", "ia_local.main"]
+ENV PATH="/app/.venv/bin:$PATH"
+
+CMD ["python", "-m", "ia_local.main"]

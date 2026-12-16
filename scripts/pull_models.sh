@@ -10,7 +10,7 @@ if [ -f .env ]; then
 fi
 
 LLM_MODEL="${LLM_MODEL:-qwen2.5:7b}"
-EMBED_MODEL="${EMBED_MODEL:-nomic-embed-text}"
+EMBED_MODEL="${EMBED_MODEL:-bge-m3}"
 
 echo "Verificando serviço Ollama..."
 docker compose ps ollama

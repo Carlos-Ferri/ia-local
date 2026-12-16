@@ -19,15 +19,20 @@ uv run ruff check .
 uv run ruff format --check .
 uv run pytest -v
 
-# Validar e subir Ollama (com GPU NVIDIA)
-docker compose -f docker-compose.yml -f docker/compose.gpu.yml up -d ollama
+# Validar e subir Ollama (com GPU NVIDIA) + Qdrant
+docker compose -f docker-compose.yml -f docker/compose.gpu.yml up -d ollama qdrant
 
-# Baixar modelos configurados no .env (qwen2.5:7b + nomic-embed-text)
+# Baixar modelos configurados no .env (qwen2.5:7b + bge-m3)
 bash scripts/pull_models.sh
+
+# Ingerir PDFs de data/raw/ no Qdrant (Docling + LlamaIndex + bge-m3)
+docker compose -f docker-compose.yml -f docker/compose.gpu.yml run --rm app \
+  python -m ia_local.rag.ingest --recreate
+
+# Consultar o agente Microsoft Agent Framework com RAG + citações JSON
+docker compose -f docker-compose.yml -f docker/compose.gpu.yml run --rm app \
+  python -m ia_local.main "Quais são os objetivos do Submódulo 21.2?"
 
 # Subir Open WebUI opcional (interface de chat em http://localhost:3000)
 docker compose --profile webui -f docker-compose.yml -f docker/compose.gpu.yml up -d open-webui
-
-# Rodar a aplicação
-docker compose run --rm app
 ```
