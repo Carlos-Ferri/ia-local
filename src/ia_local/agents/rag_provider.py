@@ -4,7 +4,7 @@ from typing import Any, Protocol
 
 from agent_framework import AgentSession, ContextProvider, SessionContext
 
-from ia_local.rag.retriever import RetrievedChunk
+from ia_local.rag.hybrid import RetrievedChunk, SearchMode
 
 
 class SupportsRetrieve(Protocol):
@@ -17,6 +17,7 @@ class SupportsRetrieve(Protocol):
         top_k: int | None = None,
         submodulo: str | None = None,
         versao: str | None = None,
+        mode: SearchMode = "hibrida",
     ) -> list[RetrievedChunk]: ...
 
 
@@ -58,12 +59,14 @@ class QdrantContextProvider(ContextProvider):
         top_k: int | None = None,
         submodulo: str | None = None,
         versao: str | None = None,
+        mode: SearchMode = "hibrida",
     ) -> None:
         super().__init__(source_id=source_id)
         self.retriever = retriever
         self.top_k = top_k
         self.submodulo = submodulo
         self.versao = versao
+        self.mode = mode
         self.last_chunks: list[RetrievedChunk] = []
 
     async def before_run(
@@ -92,6 +95,7 @@ class QdrantContextProvider(ContextProvider):
             top_k=self.top_k,
             submodulo=self.submodulo,
             versao=self.versao,
+            mode=self.mode,
         )
         self.last_chunks = chunks
         state["last_chunks_count"] = len(chunks)

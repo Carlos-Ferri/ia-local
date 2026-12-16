@@ -18,6 +18,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Assistente Técnico IA Local (MAF + RAG).")
     parser.add_argument("question", nargs="*", help="Pergunta técnica em português.")
     parser.add_argument("--no-rag", action="store_true", help="Desativa a busca no Qdrant.")
+    parser.add_argument(
+        "--mode",
+        choices=["hibrida", "vetorial", "lexical"],
+        default="hibrida",
+        help="Modo de recuperação no RAG.",
+    )
     parser.add_argument("--submodulo", type=str, default=None, help="Filtra por submódulo.")
     parser.add_argument("--versao", type=str, default=None, help="Filtra por versão.")
     args = parser.parse_args()
@@ -41,6 +47,7 @@ def main() -> None:
             top_k=settings.rag_top_k,
             submodulo=args.submodulo,
             versao=args.versao,
+            mode=args.mode,
         )
         context_providers = [provider]
 
