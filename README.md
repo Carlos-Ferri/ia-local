@@ -25,6 +25,9 @@ docker compose -f docker-compose.yml -f docker/compose.gpu.yml up -d ollama
 # Baixar modelos configurados no .env (qwen2.5:7b + nomic-embed-text)
 bash scripts/pull_models.sh
 
+# Subir Open WebUI opcional (interface de chat em http://localhost:3000)
+docker compose --profile webui -f docker-compose.yml -f docker/compose.gpu.yml up -d open-webui
+
 # Rodar a aplicação
 docker compose run --rm app
 ```
