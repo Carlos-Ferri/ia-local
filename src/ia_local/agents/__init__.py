@@ -1,6 +1,7 @@
 """Camada de agentes baseada no Microsoft Agent Framework."""
 
 from ia_local.agents.assistant import (
+    ask_clear_answer,
     ask_structured,
     create_chat_client,
     create_technical_agent,
@@ -12,6 +13,7 @@ __all__ = [
     "Citation",
     "QdrantContextProvider",
     "TechnicalResponse",
+    "ask_clear_answer",
     "ask_structured",
     "create_chat_client",
     "create_technical_agent",

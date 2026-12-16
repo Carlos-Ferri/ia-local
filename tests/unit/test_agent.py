@@ -6,7 +6,12 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from ia_local.agents import TechnicalResponse, ask_structured, create_technical_agent
+from ia_local.agents import (
+    TechnicalResponse,
+    ask_clear_answer,
+    ask_structured,
+    create_technical_agent,
+)
 from ia_local.config import Settings
 
 
@@ -52,7 +57,22 @@ def test_ask_structured_returns_parsed_pydantic_model() -> None:
     assert result == expected
     fake_agent.run.assert_awaited_once_with(
         "Qual o procedimento interno X?",
-        options={"response_format": TechnicalResponse},
+        options={"response_format": TechnicalResponse, "temperature": 0.1},
+    )
+
+
+def test_ask_clear_answer_returns_synthesized_text() -> None:
+    """Valida o modo de resposta clara em texto/Markdown para a interface de usuário."""
+    fake_agent = SimpleNamespace(
+        run=AsyncMock(return_value=SimpleNamespace(text="Resposta clara e sintetizada."))
+    )
+
+    answer = asyncio.run(ask_clear_answer("Explique o Submódulo 21.2", agent=fake_agent))
+
+    assert answer == "Resposta clara e sintetizada."
+    fake_agent.run.assert_awaited_once_with(
+        "Explique o Submódulo 21.2",
+        options={"temperature": 0.2},
     )
 
 

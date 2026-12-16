@@ -10,10 +10,11 @@ from ia_local.agents.schemas import TechnicalResponse
 from ia_local.config import Settings, get_settings
 
 DEFAULT_INSTRUCTIONS = (
-    "Você é um assistente técnico corporativo. Responda sempre em português do Brasil, "
-    "de forma objetiva, precisa e estruturada. Se a pergunta depender de documentos "
-    "internos específicos que não foram fornecidos no contexto, sinalize isso "
-    "explicitamente marcando requer_documentacao=true."
+    "Você é um engenheiro especialista em Procedimentos de Rede do ONS. "
+    "Responda sempre em português do Brasil, de forma clara, direta e didática. "
+    "Sintetize as informações dos documentos para responder exatamente o que foi "
+    "perguntado — não devolva fragmentos soltos nem copie parágrafos crus. "
+    "Quando a informação não estiver nos documentos fornecidos, diga isso com clareza."
 )
 
 
@@ -32,17 +33,36 @@ def create_technical_agent(
     *,
     context_providers: Sequence[ContextProvider] | None = None,
     tools: Sequence[Any] | None = None,
+    instructions: str | None = None,
 ) -> Agent[Any]:
-    """Instancia o agente MAF pronto para receber ContextProviders/Tools na Fase 4."""
+    """Instancia o agente MAF pronto para receber ContextProviders/Tools."""
     client = create_chat_client(settings)
     return Agent(
         client=client,
         name="AssistenteTecnicoIALocal",
-        description="Assistente técnico local com saída estruturada e suporte a RAG.",
-        instructions=DEFAULT_INSTRUCTIONS,
+        description="Assistente técnico local com suporte a RAG e citações.",
+        instructions=instructions or DEFAULT_INSTRUCTIONS,
         context_providers=context_providers,
         tools=tools,
     )
+
+
+async def ask_clear_answer(
+    question: str,
+    *,
+    agent: Agent[Any] | None = None,
+    settings: Settings | None = None,
+) -> str:
+    """Envia uma pergunta ao agente e retorna uma resposta clara e sintetizada em Markdown."""
+    active_agent = agent or create_technical_agent(settings)
+    result = await active_agent.run(question, options={"temperature": 0.2})
+
+    text = (result.text or "").strip()
+    if text:
+        return text
+
+    msg = "O modelo retornou uma resposta vazia."
+    raise ValueError(msg)
 
 
 async def ask_structured(
@@ -55,7 +75,7 @@ async def ask_structured(
     active_agent = agent or create_technical_agent(settings)
     result = await active_agent.run(
         question,
-        options={"response_format": TechnicalResponse},
+        options={"response_format": TechnicalResponse, "temperature": 0.1},
     )
 
     if isinstance(result.value, TechnicalResponse):

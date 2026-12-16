@@ -21,20 +21,43 @@ class SupportsRetrieve(Protocol):
     ) -> list[RetrievedChunk]: ...
 
 
-def format_chunks_for_prompt(chunks: list[RetrievedChunk]) -> str:
-    """Formata trechos recuperados com citações explícitas para grounding do LLM."""
+def format_chunks_for_prompt(
+    chunks: list[RetrievedChunk],
+    *,
+    structured_json: bool = True,
+) -> str:
+    """Formata trechos recuperados como base documental para grounding do LLM."""
     if not chunks:
+        if structured_json:
+            return (
+                "CONTEXTO DOCUMENTAL: Nenhum trecho relevante foi encontrado na base indexada. "
+                "Informe claramente que a informação não foi encontrada nos documentos e marque "
+                "requer_documentacao=true."
+            )
         return (
-            "CONTEXTO DOCUMENTAL: Nenhum trecho relevante foi encontrado na base indexada. "
-            "Informe claramente que a informação não foi encontrada nos documentos e marque "
-            "requer_documentacao=true."
+            "CONTEXTO DOCUMENTAL: Nenhum trecho relevante foi encontrado nos documentos "
+            "indexados. Informe isso claramente ao usuário sem inventar informações."
+        )
+
+    if structured_json:
+        instruction = (
+            "Use APENAS os trechos abaixo para fundamentar sua resposta e preencha o campo "
+            "`referencias` com os metadados exatos (documento, submodulo, versao, secao, pagina) "
+            "das fontes utilizadas. Sintetize com clareza sem inventar dados ausentes nos trechos."
+        )
+    else:
+        instruction = (
+            "Use APENAS as informações dos documentos abaixo para responder diretamente à "
+            "pergunta do usuário em português claro, fluido e bem organizado. "
+            "NÃO copie nem cole os trechos crus: sintetize e explique a resposta de forma "
+            "objetiva e compreensível. Ao citar regras, prazos ou responsabilidades, inclua "
+            "a referência de forma discreta no texto (ex.: [Submódulo 21.2, pág. 6]). "
+            "Se a resposta completa não estiver nos documentos, avise claramente."
         )
 
     blocks = [
-        "CONTEXTO DOCUMENTAL RECUPERADO (Procedimentos de Rede do ONS):",
-        "Use APENAS os trechos abaixo para fundamentar sua resposta e preencha o campo "
-        "`referencias` com os metadados exatos (documento, submodulo, versao, secao, pagina) "
-        "das fontes utilizadas. Não invente dados ausentes nos trechos.",
+        "BASE DOCUMENTAL RECUPERADA (Procedimentos de Rede do ONS):",
+        instruction,
         "",
     ]
     for i, chunk in enumerate(chunks, start=1):
@@ -60,6 +83,7 @@ class QdrantContextProvider(ContextProvider):
         submodulo: str | None = None,
         versao: str | None = None,
         mode: SearchMode = "hibrida",
+        structured_json: bool = True,
     ) -> None:
         super().__init__(source_id=source_id)
         self.retriever = retriever
@@ -67,6 +91,7 @@ class QdrantContextProvider(ContextProvider):
         self.submodulo = submodulo
         self.versao = versao
         self.mode = mode
+        self.structured_json = structured_json
         self.last_chunks: list[RetrievedChunk] = []
 
     async def before_run(
@@ -100,5 +125,5 @@ class QdrantContextProvider(ContextProvider):
         self.last_chunks = chunks
         state["last_chunks_count"] = len(chunks)
 
-        grounding = format_chunks_for_prompt(chunks)
+        grounding = format_chunks_for_prompt(chunks, structured_json=self.structured_json)
         context.extend_instructions(self.source_id, grounding)
