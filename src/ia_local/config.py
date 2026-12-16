@@ -1,0 +1,34 @@
+"""Configurações centralizadas da aplicação lidas via variáveis de ambiente (.env)."""
+
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Parâmetros de ambiente para manter o código 100% portável entre servidores."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    app_env: str = "development"
+    log_level: str = "INFO"
+
+    # Runtime LLM (padrão OpenAI-compatible: funciona com Ollama, vLLM, LM Studio ou Azure)
+    llm_base_url: str = "http://ollama:11434/v1"
+    llm_api_key: str = "ollama"
+    llm_model: str = "qwen2.5:7b"
+    embed_model: str = "nomic-embed-text"
+
+    # Serviços futuros (Fases 4 e 5)
+    qdrant_url: str = "http://qdrant:6333"
+    phoenix_collector_endpoint: str = "http://phoenix:6006/v1/traces"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Retorna instância cacheada das configurações."""
+    return Settings()

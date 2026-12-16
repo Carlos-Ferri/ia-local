@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  quality-and-tests:
+    name: Lint e Testes (Python)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+
+      - name: Instalar uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Instalar dependências travadas (uv.lock)
+        run: uv sync --frozen
+
+      - name: Checar lint (ruff)
+        run: uv run ruff check .
+
+      - name: Checar formatação (ruff)
+        run: uv run ruff format --check .
+
+      - name: Rodar testes unitários (pytest)
+        run: uv run pytest -v
+
+  docker-validation:
+    name: Validação Docker e Compose
+    runs-on: ubuntu-latest
+    needs: quality-and-tests
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+
+      - name: Validar sintaxe do docker-compose.yml
+        run: docker compose config --quiet
+
+      - name: Testar build da imagem Docker
+        run: docker build -f docker/Dockerfile -t ia-local-app:ci .
