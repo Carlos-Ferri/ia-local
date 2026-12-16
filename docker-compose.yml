@@ -154,9 +154,13 @@ services:
     ports:
       - "127.0.0.1:${OPEN_WEBUI_PORT:-3000}:8080"
     environment:
+      ENABLE_PERSISTENT_CONFIG: "false"
+      ENABLE_OPENAI_API: "true"
       OLLAMA_BASE_URL: http://ollama:11434
       OPENAI_API_BASE_URL: http://api:8000/v1
+      OPENAI_API_BASE_URLS: http://api:8000/v1
       OPENAI_API_KEY: ia-local-internal
+      OPENAI_API_KEYS: ia-local-internal
       WEBUI_AUTH: ${OPEN_WEBUI_AUTH:-false}
     volumes:
       - open_webui_data:/app/backend/data
