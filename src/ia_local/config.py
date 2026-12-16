@@ -30,8 +30,10 @@ class Settings(BaseSettings):
     rag_top_k: int = 5
     docs_dir: str = "data/raw"
 
-    # Observabilidade (Fase 5)
+    # Observabilidade (Fase 5 — OpenTelemetry -> Arize Phoenix)
+    observability_enabled: bool = True
     phoenix_collector_endpoint: str = "http://phoenix:6006/v1/traces"
+    otel_service_name: str = "ia-local-rag-ons"
 
 
 @lru_cache

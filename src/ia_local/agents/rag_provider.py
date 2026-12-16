@@ -1,9 +1,11 @@
 """ContextProvider do Microsoft Agent Framework conectado ao RAG (LlamaIndex + Qdrant)."""
 
+import time
 from typing import Any, Protocol
 
 from agent_framework import AgentSession, ContextProvider, SessionContext
 
+from ia_local.core.observability import get_tracer
 from ia_local.rag.hybrid import RetrievedChunk, SearchMode
 
 
@@ -121,13 +123,26 @@ class QdrantContextProvider(ContextProvider):
         if not query:
             return
 
-        chunks = self.retriever.retrieve(
-            query,
-            top_k=self.top_k,
-            submodulo=self.submodulo,
-            versao=self.versao,
-            mode=self.mode,
-        )
+        tracer = get_tracer("ia_local.rag")
+        with tracer.start_as_current_span("rag.retrieve") as span:
+            t0 = time.perf_counter()
+            chunks = self.retriever.retrieve(
+                query,
+                top_k=self.top_k,
+                submodulo=self.submodulo,
+                versao=self.versao,
+                mode=self.mode,
+            )
+            elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
+            span.set_attribute("input.value", query)
+            span.set_attribute("rag.mode", self.mode)
+            span.set_attribute("rag.chunks_count", len(chunks))
+            span.set_attribute(
+                "rag.submodulos",
+                ", ".join(sorted({c.submodulo for c in chunks})),
+            )
+            span.set_attribute("rag.latency_ms", elapsed_ms)
+
         self.last_chunks = chunks
         state["last_chunks_count"] = len(chunks)
 

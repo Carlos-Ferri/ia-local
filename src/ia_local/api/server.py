@@ -20,9 +20,12 @@ from ia_local.agents import (
     create_technical_agent,
 )
 from ia_local.config import Settings, get_settings
+from ia_local.core.observability import get_tracer, setup_observability
 from ia_local.rag import QdrantRAGRetriever, RetrievedChunk, SearchMode
 
 RAG_MODEL_ID = "ia-local-rag-ons"
+
+setup_observability()
 
 app = FastAPI(
     title="IA Local API (Microsoft Agent Framework + RAG)",
@@ -142,12 +145,20 @@ async def run_rag_query(
         context_providers = [provider]
 
     agent = create_technical_agent(cfg, context_providers=context_providers)
-    if structured:
-        result = await ask_structured(question, agent=agent, settings=cfg)
-        return result, (provider.last_chunks if provider else [])
+    tracer = get_tracer("ia_local.api")
+    with tracer.start_as_current_span("api.run_rag_query") as span:
+        span.set_attribute("input.value", question)
+        span.set_attribute("rag.enabled", use_rag)
+        span.set_attribute("rag.mode", mode)
+        span.set_attribute("llm.model", cfg.llm_model)
+        if structured:
+            result = await ask_structured(question, agent=agent, settings=cfg)
+            span.set_attribute("output.value", result.resumo[:500])
+            return result, (provider.last_chunks if provider else [])
 
-    answer = await ask_clear_answer(question, agent=agent, settings=cfg)
-    return answer, (provider.last_chunks if provider else [])
+        answer = await ask_clear_answer(question, agent=agent, settings=cfg)
+        span.set_attribute("output.value", answer[:500])
+        return answer, (provider.last_chunks if provider else [])
 
 
 @app.get("/health")

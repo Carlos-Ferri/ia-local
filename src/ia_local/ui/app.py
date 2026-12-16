@@ -10,7 +10,10 @@ import streamlit as st
 from ia_local import __version__
 from ia_local.agents import QdrantContextProvider, ask_clear_answer, create_technical_agent
 from ia_local.config import get_settings
+from ia_local.core.observability import setup_observability
 from ia_local.rag import QdrantRAGRetriever, RetrievedChunk, SearchMode
+
+setup_observability()
 
 st.set_page_config(
     page_title="IA Local — Procedimentos de Rede",

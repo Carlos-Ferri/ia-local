@@ -1,0 +1,38 @@
+[
+  {
+    "id": "ons-21.2-objetivo",
+    "pergunta": "Quais são os objetivos dos estudos pré-operacionais de integração no Submódulo 21.2?",
+    "submodulo_esperado": "21.2",
+    "palavras_chave_esperadas": ["pré-operacionais", "integração", "SIN", "operação"]
+  },
+  {
+    "id": "ons-21.3-comissionamento",
+    "pergunta": "Qual é o objetivo dos estudos de comissionamento de instalações no Submódulo 21.3?",
+    "submodulo_esperado": "21.3",
+    "palavras_chave_esperadas": ["comissionamento", "instalações", "Rede de Operação"]
+  },
+  {
+    "id": "ons-24.1-visao-geral",
+    "pergunta": "O que aborda o Submódulo 24.1 sobre o processo de integração de instalações ao SIN?",
+    "submodulo_esperado": "24.1",
+    "palavras_chave_esperadas": ["integração", "SIN", "instalações"]
+  },
+  {
+    "id": "ons-24.2-geracao",
+    "pergunta": "Como funciona o processo de integração de uma instalação de geração ao SIN no Submódulo 24.2?",
+    "submodulo_esperado": "24.2",
+    "palavras_chave_esperadas": ["geração", "integração", "SIN"]
+  },
+  {
+    "id": "ons-6.5-intervencoes",
+    "pergunta": "Qual é o escopo da programação de intervenções em instalações da Rede de Operação no Submódulo 6.5?",
+    "submodulo_esperado": "6.5",
+    "palavras_chave_esperadas": ["intervenções", "programação", "Rede de Operação"]
+  },
+  {
+    "id": "ons-8.1-programacao-diaria",
+    "pergunta": "Qual é o objetivo da programação diária da operação eletroenergética no Submódulo 8.1?",
+    "submodulo_esperado": "8.1",
+    "palavras_chave_esperadas": ["programação diária", "operação", "eletroenergética"]
+  }
+]

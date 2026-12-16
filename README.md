@@ -33,8 +33,12 @@ docker compose -f docker-compose.yml -f docker/compose.gpu.yml run --rm app \
 docker compose -f docker-compose.yml -f docker/compose.gpu.yml run --rm app \
   python -m ia_local.main "Quais são os objetivos do Submódulo 21.2?"
 
-# Subir API FastAPI OpenAI-compatible (http://localhost:8000/docs) + Streamlit (http://localhost:8501)
-docker compose -f docker-compose.yml -f docker/compose.gpu.yml up -d --build api streamlit
+# Subir observabilidade Arize Phoenix (http://localhost:6006), API (http://localhost:8000/docs) e Streamlit (http://localhost:8501)
+docker compose -f docker-compose.yml -f docker/compose.gpu.yml up -d --build phoenix api streamlit
+
+# Executar bateria de avaliação RAG v5 (Hit@K, MRR, cobertura e latência + traces no Phoenix)
+docker compose -f docker-compose.yml -f docker/compose.gpu.yml run --rm app \
+  python -m ia_local.eval.runner --output /tmp/eval_report.json
 
 # Subir Open WebUI conectado à API RAG (modelo "ia-local-rag-ons" em http://localhost:3000)
 docker compose --profile webui -f docker-compose.yml -f docker/compose.gpu.yml up -d open-webui
