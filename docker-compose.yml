@@ -41,7 +41,7 @@ services:
     container_name: ia-local-phoenix
     restart: unless-stopped
     ports:
-      - "127.0.0.1:${PHOENIX_PORT:-6006}:6006"
+      - "127.0.0.1:${PHOENIX_PORT:-8081}:6006"
     environment:
       PHOENIX_WORKING_DIR: /data
       PHOENIX_ENABLE_AUTH: ${PHOENIX_ENABLE_AUTH:-false}
