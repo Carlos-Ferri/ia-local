@@ -25,6 +25,7 @@ def format_chunks_for_prompt(
     chunks: list[RetrievedChunk],
     *,
     structured_json: bool = True,
+    max_context_chars: int = 24000,
 ) -> str:
     """Formata trechos recuperados como base documental para grounding do LLM."""
     if not chunks:
@@ -60,13 +61,18 @@ def format_chunks_for_prompt(
         instruction,
         "",
     ]
+    used_chars = 0
     for i, chunk in enumerate(chunks, start=1):
-        blocks.append(
+        entry = (
             f"[Fonte {i}] Documento: {chunk.documento} | Submódulo: {chunk.submodulo} | "
             f"Versão: {chunk.versao} | Seção: {chunk.secao} | Página: {chunk.pagina} "
             f"(score={chunk.score})\n{chunk.texto}"
         )
+        if used_chars > 0 and used_chars + len(entry) > max_context_chars:
+            break
+        blocks.append(entry)
         blocks.append("")
+        used_chars += len(entry)
 
     return "\n".join(blocks).strip()
 

@@ -3,6 +3,8 @@ services:
     image: ${OLLAMA_IMAGE:-ollama/ollama:latest}
     container_name: ia-local-ollama
     restart: unless-stopped
+    environment:
+      OLLAMA_CONTEXT_LENGTH: ${OLLAMA_CONTEXT_LENGTH:-16384}
     ports:
       # Exposto apenas em localhost para depuração local; em produção pode ser removido
       - "127.0.0.1:${OLLAMA_PORT:-11434}:11434"
