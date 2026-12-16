@@ -19,7 +19,12 @@ uv run ruff check .
 uv run ruff format --check .
 uv run pytest -v
 
-# Validar e rodar via Docker Compose
-docker compose config --quiet
+# Validar e subir Ollama (com GPU NVIDIA)
+docker compose -f docker-compose.yml -f docker/compose.gpu.yml up -d ollama
+
+# Baixar modelos configurados no .env (qwen2.5:7b + nomic-embed-text)
+bash scripts/pull_models.sh
+
+# Rodar a aplicação
 docker compose run --rm app
 ```

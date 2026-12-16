@@ -1,9 +1,30 @@
 services:
+  ollama:
+    image: ${OLLAMA_IMAGE:-ollama/ollama:latest}
+    container_name: ia-local-ollama
+    restart: unless-stopped
+    ports:
+      # Exposto apenas em localhost para depuração local; em produção pode ser removido
+      - "127.0.0.1:${OLLAMA_PORT:-11434}:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - ia-local-net
+
   app:
     build:
       context: .
       dockerfile: docker/Dockerfile
     image: ia-local-app:dev
+    depends_on:
+      ollama:
+        condition: service_healthy
     env_file:
       - path: .env
         required: false
@@ -15,6 +36,9 @@ services:
       QDRANT_URL: ${QDRANT_URL:-http://qdrant:6333}
     networks:
       - ia-local-net
+
+volumes:
+  ollama_models:
 
 networks:
   ia-local-net:
