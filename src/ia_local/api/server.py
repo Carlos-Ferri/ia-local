@@ -17,6 +17,7 @@ from ia_local.agents import (
     QdrantContextProvider,
     ask_clear_answer,
     ask_structured,
+    create_agentic_rag_agent,
     create_technical_agent,
 )
 from ia_local.config import Settings, get_settings
@@ -24,6 +25,7 @@ from ia_local.core.observability import get_tracer, setup_observability
 from ia_local.rag import QdrantRAGRetriever, RetrievedChunk, SearchMode
 
 RAG_MODEL_ID = "ia-local-rag-ons"
+AGENTIC_MODEL_ID = "ia-local-agentic-ons"
 
 setup_observability()
 
@@ -187,9 +189,29 @@ def list_models() -> dict[str, Any]:
                 "object": "model",
                 "created": now,
                 "owned_by": "ia-local-maf-rag",
-            }
+            },
+            {
+                "id": AGENTIC_MODEL_ID,
+                "object": "model",
+                "created": now,
+                "owned_by": "ia-local-maf-agentic",
+            },
         ],
     }
+
+
+async def run_agentic_query(question: str, *, settings: Settings | None = None) -> str:
+    """Executa consulta no agente MAF com Tools autônomas de busca no Qdrant."""
+    cfg = settings or get_settings()
+    retriever = get_retriever()
+    agent = create_agentic_rag_agent(retriever, settings=cfg)
+    tracer = get_tracer("ia_local.api")
+    with tracer.start_as_current_span("api.run_agentic_query") as span:
+        span.set_attribute("input.value", question)
+        span.set_attribute("llm.model", cfg.llm_model)
+        answer = await ask_clear_answer(question, agent=agent, settings=cfg)
+        span.set_attribute("output.value", answer[:500])
+        return answer
 
 
 @app.post("/v1/chat/completions")
@@ -200,18 +222,22 @@ async def chat_completions(request: ChatCompletionRequest) -> Any:
         raise HTTPException(status_code=400, detail="Nenhuma mensagem de usuário encontrada.")
 
     is_aux = _is_webui_auxiliary_task(question)
-    answer_text, chunks = await run_rag_query(
-        question,
-        use_rag=not is_aux,
-        structured=False,
-    )
-    full_content = str(answer_text)
-    if not is_aux:
-        full_content += _format_sources_footer(chunks)
+    model_name = request.model or RAG_MODEL_ID
+
+    if not is_aux and model_name == AGENTIC_MODEL_ID:
+        full_content = await run_agentic_query(question)
+    else:
+        answer_text, chunks = await run_rag_query(
+            question,
+            use_rag=not is_aux,
+            structured=False,
+        )
+        full_content = str(answer_text)
+        if not is_aux:
+            full_content += _format_sources_footer(chunks)
 
     completion_id = f"chatcmpl-{uuid.uuid4().hex[:12]}"
     created = int(time.time())
-    model_name = request.model or RAG_MODEL_ID
 
     if request.stream:
 

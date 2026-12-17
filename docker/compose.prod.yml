@@ -1,0 +1,20 @@
+# Override de produção: usa imagem imutável publicada no Registry (GHCR / ACR / Harbor)
+# Uso em servidor com GPU:
+#   docker compose -f docker-compose.yml -f docker/compose.gpu.yml -f docker/compose.prod.yml up -d
+# Uso em servidor só CPU:
+#   docker compose -f docker-compose.yml -f docker/compose.prod.yml up -d
+services:
+  app:
+    image: ${APP_IMAGE:-ghcr.io/carlos-ferri/ia-local:latest}
+    environment:
+      APP_ENV: production
+
+  api:
+    image: ${APP_IMAGE:-ghcr.io/carlos-ferri/ia-local:latest}
+    environment:
+      APP_ENV: production
+
+  streamlit:
+    image: ${APP_IMAGE:-ghcr.io/carlos-ferri/ia-local:latest}
+    environment:
+      APP_ENV: production

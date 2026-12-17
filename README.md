@@ -40,6 +40,10 @@ docker compose -f docker-compose.yml -f docker/compose.gpu.yml up -d --build pho
 docker compose -f docker-compose.yml -f docker/compose.gpu.yml run --rm app \
   python -m ia_local.eval.runner --output /tmp/eval_report.json
 
-# Subir Open WebUI conectado à API RAG (modelo "ia-local-rag-ons" em http://localhost:3000)
+# Subir Open WebUI conectado à API RAG ("ia-local-rag-ons" e "ia-local-agentic-ons" em http://localhost:3000)
 docker compose --profile webui -f docker-compose.yml -f docker/compose.gpu.yml up -d open-webui
+
+# Deploy / migração automatizada em outro servidor Linux (veja docs/MIGRACAO_SERVIDOR.md)
+bash scripts/deploy_server.sh prod
+bash scripts/backup_volumes.sh ./backups/migracao
 ```

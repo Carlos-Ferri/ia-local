@@ -47,6 +47,30 @@ def create_technical_agent(
     )
 
 
+AGENTIC_INSTRUCTIONS = (
+    "Você é um engenheiro especialista em Procedimentos de Rede do ONS com acesso a "
+    "ferramentas de busca na base documental. SEMPRE use as ferramentas disponíveis para "
+    "consultar os submódulos antes de responder. Se o usuário comparar dois submódulos "
+    "(ex.: 21.2 e 21.3), faça buscas separadas filtrando cada submódulo e depois sintetize "
+    "uma resposta clara e organizada em português do Brasil, citando [Submódulo X, pág. Y]."
+)
+
+
+def create_agentic_rag_agent(
+    retriever: Any,
+    settings: Settings | None = None,
+) -> Agent[Any]:
+    """Cria agente MAF com ferramentas autônomas de busca e listagem no Qdrant."""
+    from ia_local.agents.tools import build_rag_tools
+
+    tools = build_rag_tools(retriever)
+    return create_technical_agent(
+        settings,
+        tools=tools,
+        instructions=AGENTIC_INSTRUCTIONS,
+    )
+
+
 async def ask_clear_answer(
     question: str,
     *,
