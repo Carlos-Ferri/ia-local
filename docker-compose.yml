@@ -156,6 +156,7 @@ services:
       EMBED_MODEL: ${EMBED_MODEL:-bge-m3}
       QDRANT_URL: ${QDRANT_URL:-http://qdrant:6333}
       QDRANT_COLLECTION: ${QDRANT_COLLECTION:-procedimentos_rede}
+      API_AUTH_KEY: ${API_AUTH_KEY:-}
       OBSERVABILITY_ENABLED: ${OBSERVABILITY_ENABLED:-true}
       PHOENIX_COLLECTOR_ENDPOINT: ${PHOENIX_COLLECTOR_ENDPOINT:-http://phoenix:6006/v1/traces}
     command: ["uvicorn", "ia_local.api.server:app", "--host", "0.0.0.0", "--port", "8000"]
@@ -189,6 +190,7 @@ services:
       OPENAI_API_KEY: ${API_AUTH_KEY:-ia-local-internal}
       OPENAI_API_KEYS: ${API_AUTH_KEY:-ia-local-internal}
       WEBUI_AUTH: ${OPEN_WEBUI_AUTH:-false}
+      ENABLE_SIGNUP: ${OPEN_WEBUI_ENABLE_SIGNUP:-false}
     volumes:
       - open_webui_data:/app/backend/data
     networks:

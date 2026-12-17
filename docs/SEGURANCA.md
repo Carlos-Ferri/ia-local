@@ -35,8 +35,18 @@ Este documento resume os controles de segurança implementados no projeto **IA L
 
 ## 3. Como publicar o chat para acesso online com segurança
 
-### Opção A (Recomendada para uso pessoal ou equipe fechada — Zero portas abertas)
-Use **Tailscale** (VPN Mesh) ou **Cloudflare Tunnel + Zero Trust Access** (exige autenticação por e-mail/SSO antes de alcançar o servidor). Nenhuma porta precisa ser aberta no roteador ou firewall.
+### Opção A (Recomendada — já configurada em `docker/compose.tailscale.yml`, zero portas abertas)
+O container **Tailscale** conecta o Open WebUI à sua rede privada (*tailnet*) com **HTTPS automático** (`https://ia-local-chat.<sua-tailnet>.ts.net`), expondo **somente o Open WebUI** (Ollama, Qdrant, Phoenix e API continuam 100% invisíveis):
+
+1. Crie uma conta gratuita em https://tailscale.com e instale o app **Tailscale** no seu celular/notebook.
+2. Ative **MagicDNS** e **HTTPS Certificates** em https://login.tailscale.com/admin/dns.
+3. Gere uma chave **Auth Key** em https://login.tailscale.com/admin/settings/keys (marque *Reusable* se quiser reutilizar) e cole em `TS_AUTHKEY=` no seu `.env`.
+4. Suba o container Tailscale:
+   ```bash
+   docker compose --profile webui --profile tailscale \
+     -f docker-compose.yml -f docker/compose.gpu.yml -f docker/compose.tailscale.yml up -d
+   ```
+5. Depois de criar sua conta de Administrador no Open WebUI, altere `OPEN_WEBUI_ENABLE_SIGNUP=false` no `.env` e reinicie o `open-webui` para bloquear novos cadastros.
 
 ### Opção B (Publicação corporativa com domínio HTTPS via Caddy)
 1. Gere chaves fortes no servidor (32 bytes aleatórios):

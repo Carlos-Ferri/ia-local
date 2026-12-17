@@ -1,0 +1,33 @@
+# Override Tailscale (acesso privado via celular/notebook com HTTPS automático, zero portas públicas)
+# Expõe SOMENTE o Open WebUI na sua rede privada Tailscale (tailnet).
+#
+# Pré-requisitos:
+#   1. Defina TS_AUTHKEY no seu .env (gere em https://login.tailscale.com/admin/settings/keys)
+#   2. Ative HTTPS Certificates em https://login.tailscale.com/admin/dns
+#
+# Uso:
+#   docker compose --profile webui --profile tailscale \
+#     -f docker-compose.yml -f docker/compose.gpu.yml -f docker/compose.tailscale.yml up -d
+
+services:
+  tailscale:
+    image: tailscale/tailscale:stable
+    container_name: ia-local-tailscale
+    profiles: ["tailscale"]
+    restart: unless-stopped
+    hostname: ${TS_HOSTNAME:-ia-local-chat}
+    depends_on:
+      - open-webui
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY:?Defina TS_AUTHKEY no .env para conectar o Tailscale}
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "true"
+      TS_SERVE_CONFIG: /config/tailscale-serve.json
+    volumes:
+      - tailscale_state:/var/lib/tailscale
+      - ./docker/tailscale-serve.json:/config/tailscale-serve.json:ro
+    networks:
+      - ia-local-net
+
+volumes:
+  tailscale_state:

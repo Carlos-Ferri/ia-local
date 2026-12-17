@@ -39,15 +39,17 @@ jobs:
       - name: Baixar código
         uses: actions/checkout@v4
 
-      - name: Validar sintaxe do docker-compose.yml (CPU, GPU, Prod e WebUI)
+      - name: Validar sintaxe do docker-compose.yml (CPU, GPU, Prod, Tailscale e WebUI)
         env:
           API_AUTH_KEY: ci-dummy-key
           QDRANT_API_KEY: ci-dummy-qdrant-key
+          TS_AUTHKEY: tskey-auth-ci-dummy
         run: |
           docker compose config --quiet
           docker compose --profile webui config --quiet
           docker compose -f docker-compose.yml -f docker/compose.gpu.yml config --quiet
           docker compose --profile webui --profile proxy -f docker-compose.yml -f docker/compose.prod.yml config --quiet
+          docker compose --profile webui --profile tailscale -f docker-compose.yml -f docker/compose.tailscale.yml config --quiet
 
       - name: Testar build da imagem Docker
         run: docker build -f docker/Dockerfile -t ia-local-app:ci .
