@@ -1,5 +1,6 @@
 """API FastAPI OpenAI-compatible expondo Microsoft Agent Framework + RAG Qdrant."""
 
+import hmac
 import json
 import time
 import uuid
@@ -8,7 +9,7 @@ from collections.abc import AsyncIterator
 from functools import lru_cache
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -29,6 +30,8 @@ AGENTIC_MODEL_ID = "ia-local-agentic-ons"
 
 setup_observability()
 
+_is_prod = get_settings().app_env.lower() == "production"
+
 app = FastAPI(
     title="IA Local API (Microsoft Agent Framework + RAG)",
     version=__version__,
@@ -36,7 +39,31 @@ app = FastAPI(
         "Gateway HTTP OpenAI-compatible para conectar Open WebUI, Streamlit e fluxos "
         "automatizados (n8n, Power Automate, scripts) ao mesmo backend de RAG."
     ),
+    docs_url=None if _is_prod else "/docs",
+    redoc_url=None if _is_prod else "/redoc",
+    openapi_url=None if _is_prod else "/openapi.json",
 )
+
+
+def verify_api_key(authorization: str | None = Header(default=None)) -> None:
+    """Valida Bearer Token quando API_AUTH_KEY está configurado (fail-closed em produção)."""
+    cfg = get_settings()
+    expected = cfg.api_auth_key.strip()
+
+    if not expected:
+        if cfg.app_env.lower() == "production":
+            raise HTTPException(
+                status_code=503,
+                detail="API_AUTH_KEY obrigatória em modo production.",
+            )
+        return
+
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Credencial Bearer ausente ou inválida.")
+
+    provided = authorization.removeprefix("Bearer ").strip()
+    if not hmac.compare_digest(provided, expected):
+        raise HTTPException(status_code=401, detail="API Key inválida.")
 
 
 class ChatMessage(BaseModel):
@@ -165,8 +192,10 @@ async def run_rag_query(
 
 @app.get("/health")
 def health() -> dict[str, Any]:
-    """Healthcheck da API para Docker, Kubernetes e monitoramento."""
+    """Healthcheck da API (enxuto em produção para não expor metadados internos)."""
     cfg = get_settings()
+    if cfg.app_env.lower() == "production":
+        return {"status": "ok"}
     return {
         "status": "ok",
         "version": __version__,
@@ -177,7 +206,7 @@ def health() -> dict[str, Any]:
     }
 
 
-@app.get("/v1/models")
+@app.get("/v1/models", dependencies=[Depends(verify_api_key)])
 def list_models() -> dict[str, Any]:
     """Lista os agentes expostos no formato padrão OpenAI (lido pelo Open WebUI)."""
     now = int(time.time())
@@ -214,12 +243,19 @@ async def run_agentic_query(question: str, *, settings: Settings | None = None) 
         return answer
 
 
-@app.post("/v1/chat/completions")
+@app.post("/v1/chat/completions", dependencies=[Depends(verify_api_key)])
 async def chat_completions(request: ChatCompletionRequest) -> Any:
     """Endpoint OpenAI-compatible para Open WebUI, SDKs e automações."""
     question = _extract_last_user_message(request.messages)
     if not question:
         raise HTTPException(status_code=400, detail="Nenhuma mensagem de usuário encontrada.")
+
+    max_chars = get_settings().max_question_chars
+    if len(question) > max_chars:
+        raise HTTPException(
+            status_code=413,
+            detail=f"Mensagem excede o limite de {max_chars} caracteres.",
+        )
 
     is_aux = _is_webui_auxiliary_task(question)
     model_name = request.model or RAG_MODEL_ID
@@ -284,9 +320,15 @@ async def chat_completions(request: ChatCompletionRequest) -> Any:
     }
 
 
-@app.post("/ask")
+@app.post("/ask", dependencies=[Depends(verify_api_key)])
 async def ask_endpoint(request: AskRequest) -> dict[str, Any]:
     """Endpoint direto para fluxos automatizados (texto claro ou JSON estruturado)."""
+    max_chars = get_settings().max_question_chars
+    if len(request.question) > max_chars:
+        raise HTTPException(
+            status_code=413,
+            detail=f"Pergunta excede o limite de {max_chars} caracteres.",
+        )
     t0 = time.perf_counter()
     result, chunks = await run_rag_query(
         request.question,

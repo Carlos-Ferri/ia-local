@@ -37,7 +37,11 @@ class QdrantRAGRetriever:
 
     def __init__(self, settings: Settings | None = None) -> None:
         self.settings = settings or get_settings()
-        self._client = QdrantClient(url=self.settings.qdrant_url, check_compatibility=False)
+        self._client = QdrantClient(
+            url=self.settings.qdrant_url,
+            api_key=self.settings.qdrant_api_key,
+            check_compatibility=False,
+        )
         self._embed_model = OllamaEmbedding(
             model_name=self.settings.embed_model,
             base_url=self.settings.ollama_base_url,

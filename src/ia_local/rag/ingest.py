@@ -102,7 +102,11 @@ def ingest_directory(
         print(f"  -> {len(nodes)} chunks gerados")
         all_nodes.extend(nodes)
 
-    client = QdrantClient(url=cfg.qdrant_url, check_compatibility=False)
+    client = QdrantClient(
+        url=cfg.qdrant_url,
+        api_key=cfg.qdrant_api_key,
+        check_compatibility=False,
+    )
     if recreate_collection and client.collection_exists(cfg.qdrant_collection):
         print(f"Recriando coleção '{cfg.qdrant_collection}' no Qdrant...")
         client.delete_collection(cfg.qdrant_collection)

@@ -1,0 +1,15 @@
+# Reverse Proxy HTTPS (Caddy) para exposição segura do Open WebUI em produção
+# Defina CHAT_DOMAIN no .env (ex.: chat.suaempresa.com.br)
+{$CHAT_DOMAIN:localhost} {
+	encode gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	reverse_proxy open-webui:8080
+}

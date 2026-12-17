@@ -40,11 +40,36 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Validar sintaxe do docker-compose.yml (CPU, GPU, Prod e WebUI)
+        env:
+          API_AUTH_KEY: ci-dummy-key
+          QDRANT_API_KEY: ci-dummy-qdrant-key
         run: |
           docker compose config --quiet
           docker compose --profile webui config --quiet
           docker compose -f docker-compose.yml -f docker/compose.gpu.yml config --quiet
-          docker compose -f docker-compose.yml -f docker/compose.prod.yml config --quiet
+          docker compose --profile webui --profile proxy -f docker-compose.yml -f docker/compose.prod.yml config --quiet
 
       - name: Testar build da imagem Docker
         run: docker build -f docker/Dockerfile -t ia-local-app:ci .
+
+      - name: Scan de vulnerabilidades da imagem Docker (Trivy)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ia-local-app:ci
+          format: table
+          severity: CRITICAL,HIGH
+          exit-code: "0"
+
+  secret-scan:
+    name: Detecção de Segredos (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar código com histórico
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Escanear vazamento de chaves e senhas (Gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

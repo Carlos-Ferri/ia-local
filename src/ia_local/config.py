@@ -26,9 +26,14 @@ class Settings(BaseSettings):
 
     # RAG (Qdrant + ingestão)
     qdrant_url: str = "http://qdrant:6333"
+    qdrant_api_key: str | None = None
     qdrant_collection: str = "procedimentos_rede"
     rag_top_k: int = 5
     docs_dir: str = "data/raw"
+
+    # Segurança (Fase 7 — Hardening)
+    api_auth_key: str = ""
+    max_question_chars: int = 4000
 
     # Observabilidade (Fase 5 — OpenTelemetry -> Arize Phoenix)
     observability_enabled: bool = True
